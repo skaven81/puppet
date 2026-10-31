@@ -178,6 +178,8 @@ package { 's-nail':
 }
  
 class { 'chrony':
+    # Serve NTP to the LAN (the Aluratek photo frame has no RTC and syncs from here)
+    queryhosts => ['192.168.86.0/24'],
     #ignore_local_clock => true,
 }
 
