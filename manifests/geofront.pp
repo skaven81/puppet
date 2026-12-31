@@ -23,9 +23,13 @@ account {'root':
     create_group => true,
     groups  => [ 'bin', 'daemon', 'sys', 'adm', 'disk', 'wheel' ],
     ssh_keys => {
-      'access' => {
+      'token' => {
         key => $::pubkeys::token,
         type => $::pubkeys::token_type,
+      },
+      'melchior' => {
+        key => $::pubkeys::melchior,
+        type => $::pubkeys::melchior_type,
       }
     },
     #purge_ssh_keys => true,
