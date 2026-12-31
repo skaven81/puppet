@@ -22,25 +22,18 @@ account {'root':
     manage_home => true,
     create_group => true,
     groups  => [ 'bin', 'daemon', 'sys', 'adm', 'disk', 'wheel' ],
-    ssh_keys => {
-      'token' => {
-        key => $::pubkeys::token,
-        type => $::pubkeys::token_type,
-      },
-      'melchior' => {
-        key => $::pubkeys::melchior,
-        type => $::pubkeys::melchior_type,
-      }
-    },
-    #purge_ssh_keys => true,
     password => '$6$Fu6Hrk4t$BCSShVBvCp6XNActMOxyL/EQhqssmKgaydXbNMOG7nulTnXJRgRLpkXxo30pzuMK8AL/qDcphbWplejFrC67Y1',
 }
-# Add an extra authorized key for root's login
-# so I can login using my phone too
-ssh_authorized_key { 'pixel2@geofront':
-    user    => 'root',
-    key     => $::pubkeys::pixel2,
-    type    => $::pubkeys::pixel2_type,
+# Root's SSH access is limited to the hardware security keys.  The whole file
+# is managed so that any other key is removed.  It's a file resource because
+# our sshkeys_core module doesn't support the sk-* key types.
+file { '/root/.ssh/authorized_keys':
+    ensure  => 'file',
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0600',
+    content => "${::pubkeys::titan}\n${::pubkeys::yubikey}\n",
+    require => Account['root'],
 }
 account {'skaven':
     ensure      => 'present',

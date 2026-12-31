@@ -16,5 +16,8 @@ class pubkeys {
 
     $aws            = 'AAAAB3NzaC1yc2EAAAADAQABAAABAQCBJVQnr3XVjN/osPS03avLWUeumQ/IWEdeDcgQDGFuQFntIuAe6F2Zrs82TUp6h5z3lM71pzpIUgM1OYFz6Qx5TYB0dP/JppmHYy63qyl85o+si/XN6N0iy6MYnYQPJaCBdBtUqajrmh0mOXwZknf0gcNTa+pPPGpk2awQIxC+Yh7u28duEqHnoT6WPshPJKd10lGBamP0k0J6KSI188RIdE6n8l1KoVxAJE1NpnZhayZCHcquw6HK7iON+Rtao3VQp7GrJGAhmNZVFB++xShRhwL5CLgSWQyzpWljeLY8prypz4ZVvSLWWjvhFCHpEHy/fHqYEWzoFTVkxg5k2U8D'
     $aws_type = 'rsa'
-}
 
+    # FIDO2 security keys, as complete authorized_keys lines
+    $titan          = 'sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBOVYw15UuFHE1ArsirPzlQxZ52zjeVnhCWNPRLAG3TxB+g4iyPl4UVRACXTN9El/kwNdLinK3mRDLWowwTihW2oAAAAEc3NoOg== titan-framework'
+    $yubikey        = 'sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIOHIjsTe0ydE2pHiWbzb7mVlhjWM+P0fYtTwAUMyDK3PAAAABHNzaDo= yubikey-paul'
+}
