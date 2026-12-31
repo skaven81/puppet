@@ -1,4 +1,7 @@
 class pubkeys {
+    $melchior       = 'AAAAC3NzaC1lZDI1NTE5AAAAIDSAoiRQzilf40UxRVymzWR2GWTMy2XwXgSRNudEHuTx'
+    $melchior_type  = 'ed25519'
+
     $token          = 'AAAAB3NzaC1yc2EAAAADAQABAAABAQDOn/JYZyNtv2Y3h8fCUKLG1e677nWfgDtmQZBllkHWp1ud1eQp/SZcbEMDt91gWM0zwoG/CAxkczlKjwb0R+MA0NgTb6To2xPE9da465khbDDEmIj4JU7LLKF+hoEZXAbA/VAhhqB6g104ADWKyuVlhVE6IvHVSTXAqV7OEVwRUfC9E6CcCheSV0z4ccaAxWqzIEEcQNy0ETUefIp7IjTww/fyJmzNKdcCuVNutd/409Z4frl64GYgquvQ6Ezn/xGV/nkWvM4OvRA4ADBgyRlRp28r6qyKPM4jYab0hT150iM1qav3MJSYwOavFh6FhSVY2pHyw89IZx8joytQ5lff'
     $token_type     = 'rsa'
 
