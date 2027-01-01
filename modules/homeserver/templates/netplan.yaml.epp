@@ -16,8 +16,14 @@ network:
       match:
         macaddress: 8c:fd:f0:06:95:51
       set-name: enaqcom8070i0
-      dhcp4: true
+      dhcp4: false
+      addresses: [192.168.86.50/24]
+      routes:
+        - to: default
+          via: 192.168.86.1
+      nameservers:
+        addresses: [192.168.86.1]
+        search: [lan]
       dhcp6: false
       accept-ra: false
       link-local: []
-      dhcp-identifier: mac
