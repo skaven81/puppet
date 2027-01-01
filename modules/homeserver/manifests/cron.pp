@@ -17,7 +17,7 @@ class homeserver::cron {
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "# Managed by Puppet.\n${path}\n0 12 * * * root puppet apply --color=false --modulepath=/opt/puppet/modules /opt/puppet/manifests/melchior.pp 2>&1 | grep -v -e 'Compiled catalog' -e 'Applied catalog'\n",
+        content => "# Managed by Puppet.\n${path}\n0 12 * * * root puppet apply --color=false --modulepath=/opt/puppet/modules /opt/puppet/manifests/geofront.pp 2>&1 | grep -v -e 'Compiled catalog' -e 'Applied catalog'\n",
         require => Exec['clone-puppet'],
     }
 
