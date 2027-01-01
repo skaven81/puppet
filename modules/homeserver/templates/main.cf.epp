@@ -20,12 +20,7 @@ mailbox_size_limit = 0
 mailbox_command =
 biff = no
 
-# Relay through Gmail, with a verified TLS connection
-relayhost = [smtp.gmail.com]:587
-smtp_sasl_auth_enable = yes
-smtp_sasl_password_maps = hash:/etc/postfix/password
-smtp_sasl_security_options = noanonymous
-cyrus_sasl_config_path = /etc/postfix/sasl
-smtp_tls_security_level = secure
-smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
-smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+# No outside mail for now: Gmail app passwords are unavailable, and alerts will
+# move to ntfy with the monitoring build.  Root's mail stays in /var/mail/root.
+default_transport = error:outside mail is disabled on this host
+relay_transport = error:outside mail is disabled on this host
