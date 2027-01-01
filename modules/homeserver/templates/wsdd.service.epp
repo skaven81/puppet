@@ -1,0 +1,18 @@
+<%- | String $netbios_name | -%>
+# Managed by Puppet.
+[Unit]
+Description=Web Services Dynamic Discovery host daemon
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/wsdd --shortlog --chroot=/run/wsdd --hostname <%= $netbios_name %>
+DynamicUser=yes
+User=wsdd
+Group=wsdd
+RuntimeDirectory=wsdd
+AmbientCapabilities=CAP_SYS_CHROOT
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

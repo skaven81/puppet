@@ -9,7 +9,12 @@ class homeserver (
     contain homeserver::users
     contain homeserver::zfs
     contain homeserver::docker
+    contain homeserver::nfs
+    contain homeserver::samba
 
     Class['homeserver::zfs'] -> Class['homeserver::docker']
+    Class['homeserver::zfs'] -> Class['homeserver::nfs']
+    Class['homeserver::zfs'] -> Class['homeserver::samba']
+    Class['homeserver::users'] -> Class['homeserver::samba']
 }
 # vim: ts=4 sts=4 sw=4 expandtab
