@@ -1,0 +1,28 @@
+# Managed by Puppet.
+# Every dataset gets snapshots, new ones included, except those set to "none".
+# Anything older than about three months comes from backups.
+
+[dogma]
+    use_template = standard
+    recursive = yes
+
+[dogma/Torrents]
+    use_template = none
+
+[dogma/zoneminder]
+    use_template = none
+
+[template_standard]
+    frequently = 0
+    hourly = 12
+    daily = 7
+    weekly = 12
+    monthly = 0
+    yearly = 0
+    autosnap = yes
+    autoprune = yes
+
+[template_none]
+    autosnap = no
+    autoprune = no
+    monitor = no

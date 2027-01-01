@@ -1,0 +1,9 @@
+# Managed by Puppet.  See /usr/share/doc/zfs-zed for all settings.
+ZED_EMAIL_ADDR="root"
+# There is no "mail" command here; use postfix's sendmail.  ZED adds the
+# Subject: header itself when the options have no @SUBJECT@.
+ZED_EMAIL_PROG="/usr/sbin/sendmail"
+ZED_EMAIL_OPTS="@ADDRESS@"
+ZED_NOTIFY_INTERVAL_SECS=3600
+ZED_USE_ENCLOSURE_LEDS=1
+ZED_SYSLOG_SUBCLASS_EXCLUDE="history_event"
