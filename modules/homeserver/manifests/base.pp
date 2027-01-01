@@ -99,7 +99,8 @@ class homeserver::base {
         'libpam0g-dev', 'libsasl2-modules', 'libssl-dev', 'mmc-utils',
         'nfs-common', 'nfs-kernel-server', 'openssh-server', 'pkg-config',
         'postfix', 'puppet-agent', 'qemu-user-binfmt', 'samba', 'sanoid',
-        'smartmontools', 'unattended-upgrades', 'vim', 'whois', 'wsdd',
+        'smartmontools', 'smbclient', 'unattended-upgrades', 'vim', 'whois',
+        'wsdd',
         'zfsutils-linux',
     ]:
         ensure => 'installed',
