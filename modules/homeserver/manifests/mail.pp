@@ -52,10 +52,12 @@ class homeserver::mail {
     if ! find_file('/etc/postfix/password') {
         warning('/etc/postfix/password is missing; mail stays queued until it is placed by hand')
     }
+    # Compare contents, not times: a file copied into place can carry an mtime
+    # older than password.db.
     exec { 'postmap-password':
-        command => '/usr/sbin/postmap hash:/etc/postfix/password',
+        command => '/bin/sh -c "umask 077 && /usr/sbin/postmap hash:/etc/postfix/password && /usr/bin/sha256sum /etc/postfix/password > /etc/postfix/password.sha256"',
         onlyif  => '/usr/bin/test -s /etc/postfix/password',
-        unless  => '/usr/bin/test /etc/postfix/password.db -nt /etc/postfix/password',
+        unless  => '/bin/sh -c "test -e /etc/postfix/password.db && sha256sum --status -c /etc/postfix/password.sha256"',
         require => File['/etc/postfix/password'],
     }
 

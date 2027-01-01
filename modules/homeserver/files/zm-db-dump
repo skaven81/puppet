@@ -1,19 +1,29 @@
 #!/bin/bash
 # Dump ZoneMinder's database and keep the newest seven.  Managed by Puppet.
+# --cutover: this host is the real server, so having no dump at all is an error.
 set -euo pipefail
 
 container=homeservices-zm-mariadb-1
 dir=/raid/services/zoneminder-db-dumps
 keep=7
 
-# Not an error: the stack may be stopped.  Noted in the journal.
-if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
-    logger -t zm-db-dump "$container is not running; no dump taken"
-    exit 0
-fi
 if ! mountpoint -q "$(dirname "$dir")"; then
     echo "zm-db-dump: $(dirname "$dir") is not mounted; no dump taken" >&2
     exit 1
+fi
+
+# A stopped stack is not an error for a few days; then cron mails the message.
+if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
+    logger -t zm-db-dump "$container is not running; no dump taken"
+    newest=$(find "$dir" -maxdepth 1 -name 'zm-*.sql.gz' 2>/dev/null | sort | tail -n 1)
+    if [[ -z $newest ]]; then
+        if [[ ${1:-} == --cutover ]]; then
+            echo "zm-db-dump: $container is not running and there is no dump in $dir" >&2
+        fi
+    elif [[ -n $(find "$newest" -mmin +$((3 * 24 * 60))) ]]; then
+        echo "zm-db-dump: $container is not running and the newest dump is over 3 days old: $newest" >&2
+    fi
+    exit 0
 fi
 
 umask 077
@@ -25,6 +35,12 @@ trap 'rm -f "$tmp"' EXIT
 docker exec "$container" sh -c \
     'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --routines --events --databases zm' \
     | gzip > "$tmp"
+# Without the cameras table this is not ZoneMinder's data: keep the old dumps.
+# (No grep -q: it would end zcat early and trip pipefail.)
+if ! zcat "$tmp" | grep 'CREATE TABLE `Monitors`' >/dev/null; then
+    echo "zm-db-dump: the dump has no Monitors table; not kept, nothing pruned" >&2
+    exit 1
+fi
 mv "$tmp" "$dir/zm-$(date +%Y%m%d-%H%M%S).sql.gz"
 
 # The names sort by age.

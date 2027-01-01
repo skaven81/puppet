@@ -37,12 +37,16 @@ class homeserver::cron {
         mode    => '0700',
         require => Exec['zfs-mount dogma/services'],
     }
+    $zm_dump_args = $homeserver::cutover ? {
+        true    => ' --cutover',
+        default => '',
+    }
     file { '/etc/cron.d/zm-db-dump':
         ensure  => 'file',
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "# Managed by Puppet.\n${path}\n30 2 * * * root /usr/local/sbin/zm-db-dump\n",
+        content => "# Managed by Puppet.\n${path}\n30 2 * * * root /usr/local/sbin/zm-db-dump${zm_dump_args}\n",
         require => File['/usr/local/sbin/zm-db-dump'],
     }
 

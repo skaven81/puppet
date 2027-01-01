@@ -1,0 +1,122 @@
+#!/bin/bash
+# Build libpam_rssh from the newest final upstream release and install it.
+# Release candidates are ignored.  Managed by Puppet.
+#
+#   pam-rssh-update           build and install if outdated
+#   pam-rssh-update --check   exit 0 if an update run is needed, 1 if current
+#
+# On any failure the installed module is left alone, root is mailed and the
+# exit status is non-zero.  sudo still accepts a password without the module.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export GIT_TERMINAL_PROMPT=0
+umask 022
+
+url=${PAM_RSSH_URL:-https://github.com/z4yx/pam_rssh.git}
+user=rsshbuild
+state_dir=/var/lib/pam-rssh
+state=$state_dir/installed
+build=$state_dir/build              # the build user's home
+log=$state_dir/last-build.log
+module=/usr/lib/$(uname -m)-linux-gnu/security/libpam_rssh.so
+
+# The newest tag of the form vX.Y.Z
+latest_tag() {
+    local refs tag
+    refs=$(timeout 120 git ls-remote --tags --refs "$url") || return 1
+    tag=$(sed -n 's#.*refs/tags/\(v[0-9]\+\.[0-9]\+\.[0-9]\+\)$#\1#p' <<<"$refs" | sort -V | tail -n 1)
+    [[ -n $tag ]] || return 1
+    echo "$tag"
+}
+
+release=$(. /etc/os-release && echo "$VERSION_ID")
+
+is_current() {
+    [[ -f $module && -f $state && "$(cat "$state")" == "$1 $release" ]]
+}
+
+if [[ ${1:-} == --check ]]; then
+    # If upstream cannot be read, say "outdated" so that the update run
+    # reports the failure.
+    tag=$(latest_tag 2>/dev/null) || exit 0
+    if is_current "$tag"; then exit 1; fi
+    exit 0
+elif [[ $# -ne 0 ]]; then
+    echo "usage: pam-rssh-update [--check]" >&2
+    exit 2
+fi
+
+step='starting'
+on_exit() {
+    local status=$?
+    if [[ $status -ne 0 ]]; then
+        rm -f "$module.new"
+        echo "pam-rssh-update: failed while $step; $module is unchanged" >&2
+        {
+            echo "pam-rssh-update failed while $step."
+            echo "The installed module is unchanged.  sudo still accepts a password."
+            echo
+            tail -n 60 "$log" 2>/dev/null
+        } | mail -s "pam-rssh-update failed on $(hostname)" root || true
+    fi
+}
+trap on_exit EXIT
+
+install -d -m 0755 "$state_dir"
+exec 9>"$state_dir/lock"
+flock -n 9 || { step='taking the lock (another run is active)'; exit 1; }
+: >"$log"
+
+step="reading the release tags from $url"
+tag=$(latest_tag 2>>"$log")
+if is_current "$tag"; then
+    exit 0
+fi
+
+# Run a command as the build user, with a clean environment and its own /tmp
+# (the tests write fixed file names there).
+as_builder() {
+    unshare --mount --propagation private sh -c 'mount -t tmpfs -o mode=1777 tmpfs /tmp && exec "$@"' sh \
+        runuser -u "$user" -- env -i HOME="$build" USER="$user" LOGNAME="$user" \
+        PATH=/usr/bin:/bin GIT_TERMINAL_PROMPT=0 "$@" >>"$log" 2>&1 9>&-
+}
+
+step="cloning $tag"
+install -d -o "$user" -g "$user" -m 0750 "$build"
+rm -rf "$build/src" "$build/.ssh"
+as_builder git clone --branch "$tag" --depth 1 --recurse-submodules "$url" "$build/src"
+
+step="building $tag"
+as_builder sh -c 'cd "$HOME/src" && cargo build --release --locked'
+
+# Upstream's tests need an agent holding keys, and an authorized_keys file.
+step="testing $tag"
+as_builder ssh-agent sh -ec '
+    mkdir -m 700 "$HOME/.ssh"
+    for type in ed25519 ecdsa rsa; do
+        ssh-keygen -q -t "$type" -N "" -f "$HOME/.ssh/id_$type"
+        ssh-add -q "$HOME/.ssh/id_$type"
+    done
+    cp "$HOME/.ssh/id_ed25519.pub" "$HOME/.ssh/authorized_keys"
+    cd "$HOME/src"
+    cargo test --release --locked'
+
+step="checking that the $tag module loads"
+so=$build/src/target/release/libpam_rssh.so
+[[ -f $so && ! -L $so ]]
+as_builder python3 -I -c '
+import ctypes, os, sys
+lib = ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)
+lib.pam_sm_authenticate
+lib.pam_sm_setcred' "$so"
+
+step="installing $tag"
+install -o root -g root -m 0644 "$so" "$module.new"
+if [[ -f $module ]]; then
+    cp -p "$module" "$module.prev"
+fi
+mv -f "$module.new" "$module"
+echo "$tag $release" >"$state.new"
+mv -f "$state.new" "$state"
+rm -rf "$build/src" "$build/.ssh"
+echo "pam-rssh-update: installed $tag for Ubuntu $release"

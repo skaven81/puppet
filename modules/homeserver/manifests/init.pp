@@ -16,6 +16,8 @@ class homeserver (
     contain homeserver::smart
     contain homeserver::cron
     contain homeserver::network
+    contain homeserver::ssh
+    contain homeserver::sudo_rssh
 
     Class['homeserver::zfs'] -> Class['homeserver::docker']
     Class['homeserver::zfs'] -> Class['homeserver::nfs']
@@ -24,5 +26,7 @@ class homeserver (
     Class['homeserver::base'] -> Class['homeserver::mail']
     Class['homeserver::zfs'] -> Class['homeserver::cron']
     Class['homeserver::users'] -> Class['homeserver::network']
+    Class['homeserver::users'] -> Class['homeserver::ssh']
+    Class['homeserver::base'] -> Class['homeserver::sudo_rssh']
 }
 # vim: ts=4 sts=4 sw=4 expandtab

@@ -1,0 +1,13 @@
+#%PAM-1.0
+# Managed by Puppet.  The password stays as the fallback for the security key.
+
+# Set up user limits from /etc/security/limits.conf.
+session    required   pam_limits.so
+
+session    required   pam_env.so readenv=1 user_readenv=0
+session    required   pam_env.so readenv=1 envfile=/etc/default/locale user_readenv=0
+
+auth sufficient libpam_rssh.so cue auth_key_file=/etc/authorized_keys/${user}.keys
+@include common-auth
+@include common-account
+@include common-session
