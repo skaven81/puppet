@@ -1,5 +1,20 @@
 # Network configuration, and the files of the BMC proxy.
 class homeserver::network {
+    # No IPv6 on any network interface, so that it cannot be a way in that the
+    # IPv4 setup does not cover.  ::1 on loopback stays; some programs expect it.
+    file { '/etc/sysctl.d/90-disable-ipv6.conf':
+        ensure  => 'file',
+        owner   => 'root',
+        group   => 'root',
+        mode    => '0644',
+        content => "# Managed by Puppet.\nnet.ipv6.conf.all.disable_ipv6 = 1\nnet.ipv6.conf.default.disable_ipv6 = 1\nnet.ipv6.conf.lo.disable_ipv6 = 0\n",
+        notify  => Exec['disable-ipv6'],
+    }
+    exec { 'disable-ipv6':
+        command     => '/usr/sbin/sysctl -q -p /etc/sysctl.d/90-disable-ipv6.conf',
+        refreshonly => true,
+    }
+
     # netplan is left alone until the cutover, so that the address does not
     # change underneath a running test.  "dhcp-identifier: mac" makes the
     # router's reservation (by MAC address) apply.  Puppet only checks the

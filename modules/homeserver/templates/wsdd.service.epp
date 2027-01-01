@@ -6,7 +6,7 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-ExecStart=/usr/bin/wsdd --shortlog --chroot=/run/wsdd --hostname <%= $netbios_name %>
+ExecStart=/usr/bin/wsdd --shortlog --ipv4only --chroot=/run/wsdd --hostname <%= $netbios_name %>
 DynamicUser=yes
 User=wsdd
 Group=wsdd

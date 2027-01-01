@@ -6,9 +6,10 @@ network:
       match:
         macaddress: 30:52:5a:00:30:2f
       set-name: enP2s3
-      accept-ra: true
       dhcp4: true
       dhcp6: false
+      accept-ra: false
+      link-local: []
       dhcp-identifier: mac
       optional: true
     enaqcom8070i0:
@@ -17,4 +18,6 @@ network:
       set-name: enaqcom8070i0
       dhcp4: true
       dhcp6: false
+      accept-ra: false
+      link-local: []
       dhcp-identifier: mac
