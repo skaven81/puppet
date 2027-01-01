@@ -46,25 +46,61 @@ elif [[ $# -ne 0 ]]; then
     exit 2
 fi
 
+stage=$state_dir/stage              # root-owned copy of the module under test
+service=pam-rssh-smoketest
+service_file=/etc/pam.d/$service
+
 step='starting'
+locked=
+child=
+
+# Kill whatever the build user is still running, and wait for it to be gone.
+kill_builder() {
+    local i
+    for i in {1..50}; do
+        pkill -KILL -u "$user" 2>/dev/null || true
+        pgrep -u "$user" >/dev/null 2>&1 || return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+# The build user's home holds nothing worth keeping (no cargo cache either).
+clean() {
+    [[ ! -d $build ]] || find "$build" -mindepth 1 -delete
+    rm -rf "$stage"
+    rm -f "$service_file" "$module.new"
+}
+
 on_exit() {
     local status=$?
+    set +e
+    trap '' HUP INT TERM PIPE
+    if [[ -n $locked ]]; then
+        if [[ -n $child ]]; then kill "$child" 2>/dev/null; fi
+        kill_builder
+        clean
+    fi
     if [[ $status -ne 0 ]]; then
-        rm -f "$module.new"
         echo "pam-rssh-update: failed while $step; $module is unchanged" >&2
         {
             echo "pam-rssh-update failed while $step."
             echo "The installed module is unchanged.  sudo still accepts a password."
             echo
             tail -n 60 "$log" 2>/dev/null
-        } | mail -s "pam-rssh-update failed on $(hostname)" root || true
+        } | timeout 60 mail -s "pam-rssh-update failed on $(hostname)" root
     fi
+    exit "$status"
 }
 trap on_exit EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 install -d -m 0755 "$state_dir"
 exec 9>"$state_dir/lock"
 flock -n 9 || { step='taking the lock (another run is active)'; exit 1; }
+locked=yes
 : >"$log"
 
 step="reading the release tags from $url"
@@ -74,17 +110,30 @@ if is_current "$tag"; then
 fi
 
 # Run a command as the build user, with a clean environment and its own /tmp
-# (the tests write fixed file names there).
+# (the tests write fixed file names there).  It runs in the background so that
+# a signal is acted on at once.
 as_builder() {
-    unshare --mount --propagation private sh -c 'mount -t tmpfs -o mode=1777 tmpfs /tmp && exec "$@"' sh \
+    timeout -k 10 900 unshare --mount --propagation private sh -c 'mount -t tmpfs -o mode=1777 tmpfs /tmp && exec "$@"' sh \
         runuser -u "$user" -- env -i HOME="$build" USER="$user" LOGNAME="$user" \
-        PATH=/usr/bin:/bin GIT_TERMINAL_PROMPT=0 "$@" >>"$log" 2>&1 9>&-
+        PATH=/usr/bin:/bin GIT_TERMINAL_PROMPT=0 "$@" >>"$log" 2>&1 9>&- &
+    child=$!
+    local status=0
+    wait "$child" || status=$?
+    child=
+    return "$status"
 }
 
 step="cloning $tag"
+kill_builder
 install -d -o "$user" -g "$user" -m 0750 "$build"
-rm -rf "$build/src" "$build/.ssh"
-as_builder git clone --branch "$tag" --depth 1 --recurse-submodules "$url" "$build/src"
+clean
+# Fetch the tag by its full name: a branch of the same name must not win.
+as_builder git init -q "$build/src"
+as_builder git -C "$build/src" remote add origin "$url"
+as_builder git -C "$build/src" fetch -q --depth 1 origin "refs/tags/$tag"
+as_builder git -C "$build/src" checkout -q --detach FETCH_HEAD
+as_builder git -C "$build/src" submodule update -q --init --recursive
+as_builder git -C "$build/src" log -1 --format='checked out %H'
 
 step="building $tag"
 as_builder sh -c 'cd "$HOME/src" && cargo build --release --locked'
@@ -102,22 +151,51 @@ as_builder ssh-agent sh -ec '
     cd "$HOME/src"
     cargo test --release --locked'
 
-step="checking that the $tag module loads"
+# Nothing of the build may still be running when its output is read.
+step="copying the $tag module"
+kill_builder
 so=$build/src/target/release/libpam_rssh.so
-[[ -f $so && ! -L $so ]]
-as_builder python3 -I -c '
+install -d -m 0755 "$stage"
+# Read as the build user, so that a symlink cannot make root copy another file.
+runuser -u "$user" -- cat "$so" >"$stage/libpam_rssh.so"
+chmod 0644 "$stage/libpam_rssh.so"
+
+step="checking that the $tag module loads"
+as_builder timeout -k 5 30 python3 -I -c '
 import ctypes, os, sys
 lib = ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)
 lib.pam_sm_authenticate
-lib.pam_sm_setcred' "$so"
+lib.pam_sm_setcred' "$stage/libpam_rssh.so"
+
+# Authenticate through PAM with a throwaway service, key and agent, as the
+# build user: the listed key must be accepted and another one refused.  A
+# crash or a hang fails either test.
+step="smoke-testing the $tag module through PAM"
+printf '%s\n' \
+    "auth required $stage/libpam_rssh.so auth_key_file=$build/smoke/good.pub" \
+    "account required pam_permit.so" >"$service_file"
+chmod 0644 "$service_file"
+as_builder sh -ec '
+    mkdir "$HOME/smoke"
+    ssh-keygen -q -t ed25519 -N "" -f "$HOME/smoke/good"
+    ssh-keygen -q -t ed25519 -N "" -f "$HOME/smoke/other"'
+as_builder ssh-agent sh -ec '
+    ssh-add -q "$HOME/smoke/good"
+    timeout -k 5 30 pamtester "$1" "$2" authenticate </dev/null' sh "$service" "$user"
+as_builder ssh-agent sh -ec '
+    ssh-add -q "$HOME/smoke/other"
+    status=0
+    timeout -k 5 30 pamtester "$1" "$2" authenticate </dev/null || status=$?
+    echo "unlisted key: pamtester exit $status"
+    test "$status" -eq 1' sh "$service" "$user"
+kill_builder
 
 step="installing $tag"
-install -o root -g root -m 0644 "$so" "$module.new"
+install -o root -g root -m 0644 "$stage/libpam_rssh.so" "$module.new"
 if [[ -f $module ]]; then
     cp -p "$module" "$module.prev"
 fi
 mv -f "$module.new" "$module"
 echo "$tag $release" >"$state.new"
 mv -f "$state.new" "$state"
-rm -rf "$build/src" "$build/.ssh"
 echo "pam-rssh-update: installed $tag for Ubuntu $release"

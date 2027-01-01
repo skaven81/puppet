@@ -11,6 +11,10 @@ class homeserver::sudo_rssh {
         managehome => false,
         shell      => '/usr/sbin/nologin',
     }
+    # For the updater's test of a new module.
+    package { 'pamtester':
+        ensure => 'installed',
+    }
     file { '/usr/local/sbin/pam-rssh-update':
         ensure => 'file',
         owner  => 'root',
@@ -23,7 +27,7 @@ class homeserver::sudo_rssh {
         command => '/usr/local/sbin/pam-rssh-update',
         onlyif  => '/usr/local/sbin/pam-rssh-update --check',
         timeout => 1800,
-        require => [User['rsshbuild'], File['/usr/local/sbin/pam-rssh-update']],
+        require => [User['rsshbuild'], Package['pamtester'], File['/usr/local/sbin/pam-rssh-update']],
     }
 
     # The keys that may approve sudo.  Root-owned, so that a program running

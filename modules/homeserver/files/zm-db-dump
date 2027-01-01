@@ -15,7 +15,11 @@ fi
 # A stopped stack is not an error for a few days; then cron mails the message.
 if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
     logger -t zm-db-dump "$container is not running; no dump taken"
-    newest=$(find "$dir" -maxdepth 1 -name 'zm-*.sql.gz' 2>/dev/null | sort | tail -n 1)
+    # The directory may not exist yet; find would then end the script.
+    newest=
+    if [[ -d $dir ]]; then
+        newest=$(find "$dir" -maxdepth 1 -name 'zm-*.sql.gz' | sort | tail -n 1)
+    fi
     if [[ -z $newest ]]; then
         if [[ ${1:-} == --cutover ]]; then
             echo "zm-db-dump: $container is not running and there is no dump in $dir" >&2
