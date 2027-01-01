@@ -1,0 +1,31 @@
+#!/bin/bash
+# Dump ZoneMinder's database and keep the newest seven.  Managed by Puppet.
+set -euo pipefail
+
+container=homeservices-zm-mariadb-1
+dir=/raid/services/zoneminder-db-dumps
+keep=7
+
+# Not an error: the stack may be stopped.  Noted in the journal.
+if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != true ]]; then
+    logger -t zm-db-dump "$container is not running; no dump taken"
+    exit 0
+fi
+if ! mountpoint -q "$(dirname "$dir")"; then
+    echo "zm-db-dump: $(dirname "$dir") is not mounted; no dump taken" >&2
+    exit 1
+fi
+
+umask 077
+mkdir -p "$dir"
+tmp=$(mktemp "$dir/.zm.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+# The root password stays inside the container.
+docker exec "$container" sh -c \
+    'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --routines --events --databases zm' \
+    | gzip > "$tmp"
+mv "$tmp" "$dir/zm-$(date +%Y%m%d-%H%M%S).sql.gz"
+
+# The names sort by age.
+find "$dir" -maxdepth 1 -name 'zm-*.sql.gz' | sort | head -n -"$keep" | xargs -r rm --

@@ -93,7 +93,7 @@ class homeserver::base {
 
     # Packages installed deliberately, on top of Ubuntu's server install
     package { [
-        'cargo', 'chrony', 'clang', 'curl', 'docker-buildx',
+        'bsd-mailx', 'cargo', 'chrony', 'clang', 'curl', 'docker-buildx',
         'docker-compose-v2', 'docker.io', 'efibootmgr', 'fio', 'git', 'glow',
         'iftop', 'iotop', 'ipmitool', 'libclang-dev', 'libnfs-utils',
         'libpam0g-dev', 'libsasl2-modules', 'libssl-dev', 'mmc-utils',

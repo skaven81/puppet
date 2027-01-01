@@ -1,0 +1,20 @@
+# Managed by Puppet.
+network:
+  version: 2
+  ethernets:
+    enP2s3:
+      match:
+        macaddress: 30:52:5a:00:30:2f
+      set-name: enP2s3
+      accept-ra: true
+      dhcp4: true
+      dhcp6: false
+      dhcp-identifier: mac
+      optional: true
+    enaqcom8070i0:
+      match:
+        macaddress: 8c:fd:f0:06:95:51
+      set-name: enaqcom8070i0
+      dhcp4: true
+      dhcp6: false
+      dhcp-identifier: mac

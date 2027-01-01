@@ -1,0 +1,31 @@
+<%- | String $myhostname, String $mydestination | -%>
+# Managed by Puppet.
+compatibility_level = 3.9
+
+myhostname = <%= $myhostname %>
+myorigin = $myhostname
+mydestination = <%= $mydestination %>
+
+# Only this host may send.
+inet_interfaces = loopback-only
+inet_protocols = ipv4
+mynetworks = 127.0.0.0/8
+smtpd_relay_restrictions = permit_mynetworks defer_unauth_destination
+smtpd_banner = $myhostname ESMTP $mail_name
+
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases
+recipient_delimiter = +
+mailbox_size_limit = 0
+mailbox_command =
+biff = no
+
+# Relay through Gmail, with a verified TLS connection
+relayhost = [smtp.gmail.com]:587
+smtp_sasl_auth_enable = yes
+smtp_sasl_password_maps = hash:/etc/postfix/password
+smtp_sasl_security_options = noanonymous
+cyrus_sasl_config_path = /etc/postfix/sasl
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
