@@ -12,6 +12,9 @@
    log file = /var/log/samba/log.%m
    max log size = 1000
    log level = 1
+   load printers = no
+   disable spoolss = yes
+   printcap name = /dev/null
 
 # Each user's directory on the pool; Linux home directories are elsewhere.
 [homes]

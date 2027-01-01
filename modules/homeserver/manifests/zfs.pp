@@ -39,7 +39,7 @@ class homeserver::zfs {
                 'xattr'       => 'sa',
                 'acltype'     => 'posix',
             },
-            'dir'   => ['/raid', 'skaven', 'root', '0755'],
+            'dir'   => ['/raid', 'skaven', 'users', '4775'],
         },
         'dogma/E-books' => {
             'props' => { 'recordsize' => '1M', 'secondarycache' => 'metadata' },
