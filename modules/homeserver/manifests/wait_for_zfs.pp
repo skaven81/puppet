@@ -17,7 +17,7 @@ define homeserver::wait_for_zfs {
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "[Unit]\nRequires=zfs-mount.service\nAfter=zfs-mount.service zfs.target\n\n[Service]\nExecStartPre=/usr/local/sbin/check-zfs-mounts\n",
+        content => "[Unit]\nRequires=zfs-mount.service\nAfter=zfs-mount.service\n\n[Service]\nExecStartPre=/usr/local/sbin/check-zfs-mounts\n",
         require => File['/usr/local/sbin/check-zfs-mounts'],
         notify  => Exec['systemd-daemon-reload'],
     }
