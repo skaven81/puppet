@@ -92,7 +92,8 @@ as_builder sh -c 'cd "$HOME/src" && cargo build --release --locked'
 # Upstream's tests need an agent holding keys, and an authorized_keys file.
 step="testing $tag"
 as_builder ssh-agent sh -ec '
-    mkdir -m 700 "$HOME/.ssh"
+    mkdir -p -m 700 "$HOME/.ssh"    # newer ssh-agents create it for their socket
+    chmod 700 "$HOME/.ssh"
     for type in ed25519 ecdsa rsa; do
         ssh-keygen -q -t "$type" -N "" -f "$HOME/.ssh/id_$type"
         ssh-add -q "$HOME/.ssh/id_$type"
