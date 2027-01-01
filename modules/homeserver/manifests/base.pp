@@ -53,6 +53,12 @@ class homeserver::base {
         target => '/raid/user',
     }
 
+    # Notified by the classes that write systemd units.
+    exec { 'systemd-daemon-reload':
+        command     => '/usr/bin/systemctl daemon-reload',
+        refreshonly => true,
+    }
+
     # apt sources besides Ubuntu's own
     file { '/usr/share/keyrings/claude-desktop-archive-keyring.asc':
         ensure => 'file',

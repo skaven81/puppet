@@ -10,6 +10,6 @@ class homeserver (
     contain homeserver::zfs
     contain homeserver::docker
 
-    Class['homeserver::base'] -> Class['homeserver::zfs'] -> Class['homeserver::docker']
+    Class['homeserver::zfs'] -> Class['homeserver::docker']
 }
 # vim: ts=4 sts=4 sw=4 expandtab

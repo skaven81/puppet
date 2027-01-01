@@ -136,11 +136,6 @@ class homeserver::zfs {
         mode    => '0755',
         content => epp('homeserver/check-zfs-mounts.epp', { 'datasets' => $dataset_names }),
     }
-    exec { 'systemd-daemon-reload':
-        command     => '/usr/bin/systemctl daemon-reload',
-        refreshonly => true,
-    }
-
     # ARC cap: at boot from modprobe.d, and now through sysfs.
     $arc_max = 16 * 1024 * 1024 * 1024
     file { '/etc/modprobe.d/zfs.conf':
