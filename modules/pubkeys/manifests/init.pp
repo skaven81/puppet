@@ -20,4 +20,5 @@ class pubkeys {
     # FIDO2 security keys, as complete authorized_keys lines
     $titan          = 'sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBOVYw15UuFHE1ArsirPzlQxZ52zjeVnhCWNPRLAG3TxB+g4iyPl4UVRACXTN9El/kwNdLinK3mRDLWowwTihW2oAAAAEc3NoOg== titan-framework'
     $yubikey        = 'sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIOHIjsTe0ydE2pHiWbzb7mVlhjWM+P0fYtTwAUMyDK3PAAAABHNzaDo= yubikey-paul'
+    $yubikey_backup = 'sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHdxvGvpJKk0vSm0cQ2kDgkzvIl00dsmE6HmPOd3xpZDAAAABHNzaDo= yubikey-backup'
 }
