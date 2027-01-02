@@ -1,0 +1,118 @@
+#!/bin/bash
+# restic to Jottacloud.  Managed by Puppet; the policy is in
+# modules/homeserver/manifests/backup.pp.
+#
+#   restic-backup backup | maintain | <any restic command>
+set -euo pipefail
+
+conf=${RESTIC_BACKUP_CONF:-/etc/restic/backup.conf}
+# shellcheck source=/dev/null
+. "$conf"
+
+export RESTIC_REPOSITORY=$REPOSITORY
+export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/etc/restic/password}
+export RESTIC_CACHE_DIR=/var/cache/restic
+export RCLONE_CONFIG=/etc/restic/rclone.conf
+# rclone needs each file's MD5 before it uploads to Jottacloud; hold whole
+# packs in memory for that instead of writing them to /tmp first.
+export RCLONE_JOTTACLOUD_MD5_MEMORY_LIMIT=$((PACK_SIZE * 2))Mi
+
+snap=restic
+state=/var/lib/restic-backup
+lock=/run/lock/restic-backup.lock
+
+opts=()
+((LIMIT_UPLOAD == 0)) || opts+=(--limit-upload "$LIMIT_UPLOAD")
+quiet=()
+[[ -t 1 ]] || quiet=(--quiet)
+
+excluded() {
+    local d
+    for d in "${EXCLUDE_DATASETS[@]}"; do
+        [[ $1 == "$d" || $1 == "$d"/* ]] && return 0
+    done
+    return 1
+}
+
+# Runs in a private mount namespace: put each dataset's snapshot over its live
+# mountpoint (parents first), then back up.  Excluded datasets stay as the
+# empty directories their parent's snapshot holds.
+in_snapshot() {
+    local name mountpoint mounted root=
+    while IFS=$'\t' read -r name mountpoint mounted; do
+        excluded "$name" && continue
+        [[ $mountpoint == /* ]] || continue
+        if [[ $mounted != yes ]]; then
+            echo "restic-backup: $name is not mounted; no backup taken" >&2
+            exit 1
+        fi
+        # ZFS mounts only on an empty directory, so cover the live one first.
+        mount -t tmpfs none "$mountpoint"
+        mount -t zfs -o ro "$name@$snap" "$mountpoint"
+        [[ $name != "$POOL" ]] || root=$mountpoint
+    done <<<"$datasets"
+
+    if [[ -z $root ]]; then
+        echo "restic-backup: pool $POOL has no mountpoint; no backup taken" >&2
+        exit 1
+    fi
+    exec restic "${opts[@]}" backup "${quiet[@]}" --tag scheduled \
+        --pack-size "$PACK_SIZE" --exclude-file "$(dirname "$conf")/excludes" \
+        "$root" "${EXTRA_PATHS[@]}"
+}
+
+backup() {
+    exec 9>"$lock"
+    if ! flock -n 9; then
+        # Normal during a long upload; worth a mail if it goes on for days.
+        logger -t restic-backup "another run holds the lock; skipping"
+        if [[ -z $(find "$state/last-success" -mtime -3 2>/dev/null) ]]; then
+            echo "restic-backup: still locked, and no backup has succeeded in 3 days" >&2
+        fi
+        return 0
+    fi
+
+    # Listed before the snapshot, so that every name here is in it.
+    datasets=$(zfs list -H -r -t filesystem -o name,mountpoint,mounted "$POOL")
+
+    # Left behind by an interrupted run.
+    if zfs list -H -t snapshot "$POOL@$snap" >/dev/null 2>&1; then
+        zfs destroy -r "$POOL@$snap"
+    fi
+    zfs snapshot -r "$POOL@$snap"
+    trap 'zfs destroy -r "$POOL@$snap"' EXIT
+
+    # restic removes only stale locks here.
+    restic unlock --quiet
+
+    export datasets
+    local status=0
+    unshare --mount "$0" _in_snapshot 9>&- || status=$?
+    # 3: a snapshot was made, but some files could not be read.
+    if ((status == 0 || status == 3)); then
+        touch "$state/last-success"
+    fi
+    ((status == 0)) || echo "restic-backup: restic backup exited with status $status" >&2
+    return "$status"
+}
+
+maintain() {
+    exec 9>"$lock"
+    if ! flock -w $((12 * 3600)) 9; then
+        echo "restic-backup: maintenance skipped: a backup ran for over 12 hours" >&2
+        return 1
+    fi
+    restic unlock --quiet
+    restic "${opts[@]}" forget "${quiet[@]}" --tag scheduled --group-by host \
+        --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" \
+        --keep-monthly "$KEEP_MONTHLY" --keep-yearly "$KEEP_YEARLY" --prune
+    restic "${opts[@]}" check "${quiet[@]}"
+}
+
+case ${1:-} in
+    backup) backup ;;
+    maintain) maintain ;;
+    _in_snapshot) in_snapshot ;;
+    '') echo "usage: $0 backup | maintain | <restic command>" >&2; exit 2 ;;
+    *) exec restic "${opts[@]}" "$@" ;;
+esac

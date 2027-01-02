@@ -1,0 +1,16 @@
+<%- | String $repository, String $pool, Array[String] $exclude_datasets,
+      Array[String] $extra_paths, Integer $keep_daily, Integer $keep_weekly,
+      Integer $keep_monthly, Integer $keep_yearly, Integer $pack_size,
+      Integer $limit_upload | -%>
+# Managed by Puppet: edit modules/homeserver/manifests/backup.pp instead.
+# Read by /usr/local/sbin/restic-backup.
+REPOSITORY='<%= $repository %>'
+POOL='<%= $pool %>'
+EXCLUDE_DATASETS=(<% $exclude_datasets.each |$d| { %> '<%= $d %>'<% } %> )
+EXTRA_PATHS=(<% $extra_paths.each |$p| { %> '<%= $p %>'<% } %> )
+KEEP_DAILY=<%= $keep_daily %>
+KEEP_WEEKLY=<%= $keep_weekly %>
+KEEP_MONTHLY=<%= $keep_monthly %>
+KEEP_YEARLY=<%= $keep_yearly %>
+PACK_SIZE=<%= $pack_size %>
+LIMIT_UPLOAD=<%= $limit_upload %>
