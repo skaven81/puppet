@@ -12,6 +12,8 @@
    log file = /var/log/samba/log.%m
    max log size = 1000
    log level = 1
+   # Operation counters, for monitoring (smbstatus -P).
+   smbd profiling level = count
    load printers = no
    disable spoolss = yes
    printcap name = /dev/null

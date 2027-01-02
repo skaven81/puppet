@@ -1,5 +1,7 @@
 # Local mail only: postfix on loopback, root's mail (ZED, smartd, cron) in
-# /var/mail/root.  Read it as root with `mail`.
+# /var/mail/root.  Read it as root with `mail`.  A copy of each of root's mails
+# also goes to Pushover, through a script of the monitoring repository (see
+# homeserver::monitoring).
 class homeserver::mail {
     $myhostname = 'geofront.logastro.com'
     $mydestination = '$myhostname, geofront, localhost.$mydomain, localhost'
@@ -21,7 +23,7 @@ class homeserver::mail {
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "# Managed by Puppet.\npostmaster: root\n",
+        content => "# Managed by Puppet.\npostmaster: root\nroot: \\root, \"|/opt/geofront-monitoring/bin/mail-to-pushover\"\n",
         require => Package['postfix'],
     }
     exec { 'newaliases':

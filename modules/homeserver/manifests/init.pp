@@ -14,6 +14,7 @@ class homeserver {
     contain homeserver::ssh
     contain homeserver::sudo_rssh
     contain homeserver::backup
+    contain homeserver::monitoring
 
     Class['homeserver::zfs'] -> Class['homeserver::docker']
     Class['homeserver::zfs'] -> Class['homeserver::nfs']
@@ -26,5 +27,6 @@ class homeserver {
     Class['homeserver::base'] -> Class['homeserver::sudo_rssh']
     Class['homeserver::base'] -> Class['homeserver::backup']
     Class['homeserver::zfs'] -> Class['homeserver::backup']
+    Class['homeserver::docker'] -> Class['homeserver::monitoring']
 }
 # vim: ts=4 sts=4 sw=4 expandtab

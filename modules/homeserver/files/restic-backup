@@ -122,6 +122,8 @@ maintain() {
         --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" \
         --keep-monthly "$KEEP_MONTHLY" --keep-yearly "$KEEP_YEARLY" --prune
     restic "${opts[@]}" check "${quiet[@]}"
+    # Read by monitoring.
+    touch "$state/last-maintain"
 }
 
 case ${1:-} in

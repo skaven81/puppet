@@ -35,7 +35,7 @@ class homeserver::backup (
         'dogma/zoneminder',
     ],
     # Directories outside the pool.
-    Array[String] $extra_paths = ['/etc', '/home'],
+    Array[String] $extra_paths = ['/etc', '/home', '/opt/geofront-monitoring'],
     # restic exclude patterns, e.g. '*.tmp' or '/raid/user/*/.cache'
     Array[String] $excludes = [],
 
