@@ -1,7 +1,5 @@
 # Identity, packages, apt sources, updates and kernel modules.
 class homeserver::base {
-    $cutover = $homeserver::cutover
-
     # Time zone.  cron reads it at start, so restart it on a change.
     $timezone = 'America/Los_Angeles'
     exec { 'set-timezone':
@@ -15,16 +13,10 @@ class homeserver::base {
     }
 
     # Hostname and /etc/hosts
-    if $cutover {
-        $hostname = 'geofront'
-        # The FQDN has to be the first name on the line, or `hostname -f`
-        # returns a short name and postfix gets confused about which domains
-        # it should relay.
-        $host_line = '192.168.86.50 geofront.logastro.com geofront geofront.spectrum.local'
-    } else {
-        $hostname = 'melchior'
-        $host_line = '127.0.1.1 melchior'
-    }
+    # The FQDN has to be the first name on the line, or `hostname -f` returns a
+    # short name and postfix gets confused about which domains it should relay.
+    $hostname = 'geofront'
+    $host_line = '192.168.86.50 geofront.logastro.com geofront geofront.spectrum.local'
     file { '/etc/hosts':
         ensure  => 'file',
         owner   => 'root',

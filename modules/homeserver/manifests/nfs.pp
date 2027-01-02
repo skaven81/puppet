@@ -5,19 +5,12 @@
 class homeserver::nfs {
     $options = 'rw,sync,crossmnt,root_squash,no_subtree_check'
 
-    # Until the cutover, also export to the host itself, for testing.
-    $clients = $homeserver::cutover ? {
-        true    => ['192.168.86.0/24'],
-        default => ['192.168.86.0/24', '127.0.0.1'],
-    }
-    $client_list = $clients.map |$client| { "${client}(${options})" }.join(' ')
-
     file { '/etc/exports':
         ensure  => 'file',
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "# Managed by Puppet.\n/raid ${client_list}\n",
+        content => "# Managed by Puppet.\n/raid 192.168.86.0/24(${options})\n",
         require => Package['nfs-kernel-server'],
         notify  => Exec['exportfs'],
     }

@@ -37,27 +37,17 @@ class homeserver::cron {
         mode    => '0700',
         require => Exec['zfs-mount dogma/services'],
     }
-    $zm_dump_args = $homeserver::cutover ? {
-        true    => ' --cutover',
-        default => '',
-    }
     file { '/etc/cron.d/zm-db-dump':
         ensure  => 'file',
         owner   => 'root',
         group   => 'root',
         mode    => '0644',
-        content => "# Managed by Puppet.\n${path}\n30 2 * * * root /usr/local/sbin/zm-db-dump${zm_dump_args}\n",
+        content => "# Managed by Puppet.\n${path}\n30 2 * * * root /usr/local/sbin/zm-db-dump\n",
         require => File['/usr/local/sbin/zm-db-dump'],
     }
 
-    # Only once this host has taken over: until then geofront cleans up, and
-    # the photos here are a copy.
-    $astro_cleanup = $homeserver::cutover ? {
-        true    => 'file',
-        default => 'absent',
-    }
     file { '/etc/cron.d/astro-cleanup':
-        ensure  => $astro_cleanup,
+        ensure  => 'file',
         owner   => 'root',
         group   => 'root',
         mode    => '0644',

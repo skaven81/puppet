@@ -1,6 +1,5 @@
 #!/bin/bash
 # Dump ZoneMinder's database and keep the newest seven.  Managed by Puppet.
-# --cutover: this host is the real server, so having no dump at all is an error.
 set -euo pipefail
 
 container=homeservices-zm-mariadb-1
@@ -21,9 +20,7 @@ if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" != tr
         newest=$(find "$dir" -maxdepth 1 -name 'zm-*.sql.gz' | sort | tail -n 1)
     fi
     if [[ -z $newest ]]; then
-        if [[ ${1:-} == --cutover ]]; then
-            echo "zm-db-dump: $container is not running and there is no dump in $dir" >&2
-        fi
+        echo "zm-db-dump: $container is not running and there is no dump in $dir" >&2
     elif [[ -n $(find "$newest" -mmin +$((3 * 24 * 60))) ]]; then
         echo "zm-db-dump: $container is not running and the newest dump is over 3 days old: $newest" >&2
     fi

@@ -4,10 +4,7 @@
 # secrets.  On a new host, add each account with "smbpasswd -a <user>", or
 # import an old smbpasswd file with "pdbedit -i smbpasswd:<file> -e tdbsam".
 class homeserver::samba {
-    $netbios_name = $homeserver::cutover ? {
-        true    => 'FILESERVER',
-        default => 'MELCHIOR',
-    }
+    $netbios_name = 'FILESERVER'
 
     file { '/etc/samba/smb.conf':
         ensure       => 'file',

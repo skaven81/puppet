@@ -1,13 +1,8 @@
 # Local mail only: postfix on loopback, root's mail (ZED, smartd, cron) in
 # /var/mail/root.  Read it as root with `mail`.
 class homeserver::mail {
-    if $homeserver::cutover {
-        $myhostname = 'geofront.logastro.com'
-        $mydestination = '$myhostname, geofront, localhost.$mydomain, localhost'
-    } else {
-        $myhostname = 'melchior'
-        $mydestination = '$myhostname, localhost.localdomain, localhost'
-    }
+    $myhostname = 'geofront.logastro.com'
+    $mydestination = '$myhostname, geofront, localhost.$mydomain, localhost'
 
     file { '/etc/postfix/main.cf':
         ensure  => 'file',
