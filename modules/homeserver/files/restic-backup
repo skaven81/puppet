@@ -62,6 +62,22 @@ in_snapshot() {
         "$root" "${EXTRA_PATHS[@]}"
 }
 
+have_snapshots() {
+    zfs list -H -t snapshot -o name -r "$POOL" | grep "@$snap\$" >/dev/null
+}
+
+# rclone can outlive restic by a few seconds, and holds the snapshots' mounts
+# until it exits: so try again.
+drop_snapshots() {
+    local try
+    for try in {1..30}; do
+        have_snapshots || return 0
+        zfs destroy -r "$POOL@$snap" 2>/dev/null && return 0
+        sleep 2
+    done
+    zfs destroy -r "$POOL@$snap"
+}
+
 backup() {
     exec 9>"$lock"
     if ! flock -n 9; then
@@ -77,11 +93,9 @@ backup() {
     datasets=$(zfs list -H -r -t filesystem -o name,mountpoint,mounted "$POOL")
 
     # Left behind by an interrupted run.
-    if zfs list -H -t snapshot "$POOL@$snap" >/dev/null 2>&1; then
-        zfs destroy -r "$POOL@$snap"
-    fi
+    drop_snapshots
     zfs snapshot -r "$POOL@$snap"
-    trap 'zfs destroy -r "$POOL@$snap"' EXIT
+    trap drop_snapshots EXIT
 
     # restic removes only stale locks here.
     restic unlock --quiet
@@ -111,6 +125,12 @@ maintain() {
 }
 
 case ${1:-} in
+    backup | maintain)
+        if (($# > 1)); then
+            echo "$0: $1 takes no arguments; the policy is in backup.pp" >&2
+            exit 2
+        fi
+        ;;&
     backup) backup ;;
     maintain) maintain ;;
     _in_snapshot) in_snapshot ;;
