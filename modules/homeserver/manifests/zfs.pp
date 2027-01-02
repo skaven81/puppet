@@ -12,8 +12,22 @@
 #       /dev/disk/by-id/ata-ST4000NM0035-1V4107_ZC13NR7Z
 #   zpool add dogma log /dev/ubuntu-vg/dogma-slog
 #
-# There is no L2ARC device; the l2arc_* module parameters are at their
-# defaults, and secondarycache is set so that one can be added later.
+#   zpool add dogma cache /dev/disk/by-id/nvme-eui.ace42e0095ac4b14-part2
+#
+# NVMe (SK hynix BC511 256GB), GPT, not managed by Puppet:
+#
+#   part1    8G   swap, label nvswap (replaces /swap.img)
+#   part2   rest  L2ARC of dogma; the l2arc_* parameters are at their defaults
+#
+#       sgdisk -n1:0:+8G -t1:8200 -c1:swap -n2:0:0 -t2:BF01 -c2:dogma-l2arc DISK
+#       mkswap -L nvswap DISK-part1
+#       /etc/fstab:  LABEL=nvswap none swap sw,nofail 0 0
+#
+# PCIe DMA on this board (Centriq QDF2400) only works with the Linux SMMU
+# driver kept off.  Without this the NVMe fails to probe.  Set by hand in
+# /etc/default/grub, then run update-grub:
+#
+#   GRUB_CMDLINE_LINUX_DEFAULT="console=ttyAMA2 initcall_blacklist=arm_smmu_driver_init"
 #
 # LVM volume group ubuntu-vg, on the SSD:
 #
