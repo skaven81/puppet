@@ -9,11 +9,9 @@
 #       -O acltype=posixacl -O mountpoint=/raid dogma raidz1 \
 #       /dev/disk/by-id/ata-ST4000NM0035-1V4107_ZC18RWZT \
 #       /dev/disk/by-id/ata-ST4000NM0035-1V4107_ZC18RBQY \
-#       <third disk>
+#       /dev/disk/by-id/ata-ST4000NM0035-1V4107_ZC13NR7Z
 #   zpool add dogma log /dev/ubuntu-vg/dogma-slog
 #
-# Until the third disk arrives from geofront, its place is held by the sparse
-# file /var/tmp/fake.img, which is kept offline (the pool shows DEGRADED).
 # There is no L2ARC device; the l2arc_* module parameters are at their
 # defaults, and secondarycache is set so that one can be added later.
 #
