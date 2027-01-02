@@ -23,8 +23,9 @@ lock=/run/lock/restic-backup.lock
 
 opts=()
 ((LIMIT_UPLOAD == 0)) || opts+=(--limit-upload "$LIMIT_UPLOAD")
+# Quiet for cron.  Set RESTIC_PROGRESS_FPS to have progress logged anyway.
 quiet=()
-[[ -t 1 ]] || quiet=(--quiet)
+[[ -t 1 || -n ${RESTIC_PROGRESS_FPS:-} ]] || quiet=(--quiet)
 
 excluded() {
     local d
